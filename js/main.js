@@ -5,12 +5,12 @@
   /* ---------- hero: ponto por ponto ----------
      A peça nasce ponto por ponto: milhares de pontos, cada um uma janela para a
      própria foto, entram do centro para fora em ondas de mandala (6 pétalas), e a
-     tinta e o desenho da peça chegam antes da pele. Enquanto os últimos pontos caem, a foto real se revela em onda
-     do centro, com borda macia. Peça completa em ~1,7 s, ciclo de 5 s.
-     Os pontos são desenhados uma vez só (acumulam no canvas): custo baixo também no celular. */
+     tinta e o desenho da peça chegam antes da pele. Depois os pontos engordam juntos
+     até fechar a imagem. Peça completa em ~2 s, ciclo de 5 s.
+     Um único path por quadro, só durante os ~2 s da montagem; depois o canvas fica parado. */
   var hero = d.getElementById('inicio');
   var OBRAS_H = [{"n": "esparta", "alt": "Elmo espartano em meio a geometria e pontilhismo no antebraço", "ref": ["Espartano", "Geometria e realismo"], "pele": ["Antebraço", "Foco e espírito espartano"]}, {"n": "braco", "alt": "Braço inteiro fechado com mandalas, hexágonos e pontilhismo", "ref": ["Braço fechado", "Geometria e pontilhismo"], "pele": ["Braço inteiro", "Projeto pensado do zero"]}, {"n": "perna", "alt": "Mandala e formas geométricas em pontilhismo na perna", "ref": ["Perna geométrica", "Mandala e pontilhismo"], "pele": ["Perna", "Desenhada no corpo"]}, {"n": "mandala", "alt": "Mandala grande em pontilhismo no ombro", "ref": ["Mandala", "Pontilhismo"], "pele": ["Ombro", "Ponto por ponto"]}, {"n": "cotovelo", "alt": "Mandala em pontilhismo tatuada no cotovelo", "ref": ["Mandala no cotovelo", "Geometria sagrada"], "pele": ["Braço", "Fechando com o braço"]}, {"n": "hexagonos", "alt": "Hexágonos em 3D com pontilhismo no antebraço", "ref": ["Hexágonos", "Geometria em 3D"], "pele": ["Antebraço", "Cubos em pontilhismo"]}, {"n": "externo", "alt": "Fechamento externo de braço com padrões geométricos", "ref": ["Fechamento externo", "Geometria"], "pele": ["Braço", "Linhas que seguem o músculo"]}, {"n": "panturrilha", "alt": "Mandala e flores geométricas na perna", "ref": ["Mandala na perna", "Pontilhismo"], "pele": ["Panturrilha", "Do joelho ao tornozelo"]}];
-  var CICLO = 5000, ENTRA = 180, MONTA = 1000, REV0 = 560, REV = 1050;
+  var CICLO = 5000, ENTRA = 260;
   var quadro = hero.querySelector('.quadro'), jan = d.getElementById('qJanela');
   var base = d.getElementById('qBase'), topo = d.getElementById('qTopo'), cv = d.getElementById('qPontos');
   var cx = cv.getContext('2d'), fR = d.getElementById('fichaRef'), fP = d.getElementById('fichaPele');
@@ -64,11 +64,19 @@
     lista.sort(function (a, b) { return a.t - b.t; });
     o.p = lista; return lista;
   }
+  /* linha do tempo contínua (ms): os pontos nascem crescendo entre 0 e NASCE; a partir de
+     FECHA0 todos engordam juntos até se tocarem e cobrirem o quadro; a foto real só entra
+     por baixo no fim (FOTO0 -> TOTAL), quando os pontos já são a imagem. Sem corte. */
+  var TOTAL = 1800, NASCE = 1000, BROTA = 340, FECHA0 = 780, FOTO0 = 1150;
+  function suave(x) { return x <= 0 ? 0 : x >= 1 ? 1 : 1 - Math.pow(1 - x, 3); }
+  function meio(x) { return x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x); }
   var rodando = 0;
   function montar(i, primeira) {
     var o = OBRAS_H[i], id = ++rodando;
     medir();
-    var P = pontos(o), feito = 0, t0 = performance.now();
+    var P = pontos(o), t0 = performance.now(), atraso = primeira ? 0 : ENTRA;
+    /* raio em que pontos sorteados com essa densidade cobrem tudo (Poisson: lacuna < 0,1%) */
+    var rFim = Math.max(4, Math.sqrt(7 / (Math.PI * P.length / (W * H)))) * 1.15;
     if (!o.pat || o.patW !== cv.width) {
       var f = d.createElement('canvas'); f.width = cv.width; f.height = cv.height;
       f.getContext('2d').drawImage(o.im, 0, 0, f.width, f.height);
@@ -76,28 +84,32 @@
     }
     cx.setTransform(1, 0, 0, 1, 0, 0); cx.clearRect(0, 0, cv.width, cv.height);
     cv.classList.remove('sem-t'); jan.classList.add('pontilhando');
-    topo.src = o.im.src; topo.alt = o.alt;
-    topo.getAnimations && topo.getAnimations().forEach(function (a) { a.cancel(); });
-    topo.style.setProperty('--r', '0%');
+    topo.src = o.im.src; topo.alt = o.alt; topo.style.opacity = 0;
     if (!primeira) { ficha(fR, o.ref); ficha(fP, o.pele); }
-    topo.animate([{ '--r': '0%' }, { '--r': '150%' }], { duration: REV, delay: (primeira ? 0 : ENTRA) + REV0, easing: 'cubic-bezier(.33,.1,.25,1)', fill: 'forwards' });
     (function quadro(agora) {
       if (id !== rodando) return;
-      var t = agora - t0 - (primeira ? 0 : ENTRA), lim = t / MONTA;
-      if (lim > 0) {
+      var t = agora - t0 - atraso;
+      if (t > 0) {
+        var k = meio((t - FECHA0) / (TOTAL - FECHA0));          /* 0 -> 1: pontos convergem ao raio que fecha */
+        cx.clearRect(0, 0, cv.width, cv.height);
         cx.fillStyle = o.pat; cx.beginPath();
-        while (feito < P.length && P[feito].t <= lim) {
-          var p = P[feito++], X = p.x * dpr, Y = p.y * dpr, r = p.r * dpr; cx.moveTo(X + r, Y); cx.arc(X, Y, r, 0, 6.2832);
+        for (var j = 0; j < P.length; j++) {
+          var p = P[j], nasc = (t - p.t * NASCE) / BROTA;
+          if (nasc <= 0) break;                                   /* lista em ordem de nascimento */
+          var r = (p.r * suave(nasc) * (1 - k) + rFim * k) * dpr;
+          if (r < .3) continue;
+          var X = p.x * dpr, Y = p.y * dpr; cx.moveTo(X + r, Y); cx.arc(X, Y, r, 0, 6.2832);
         }
         cx.fill();
+        topo.style.opacity = meio((t - FOTO0) / (TOTAL - FOTO0));
       }
-      if (t < REV0 + REV) return requestAnimationFrame(quadro);
-      /* foto inteira: vira a base e a camada de pontos sai de cena */
+      if (t < TOTAL) return requestAnimationFrame(quadro);
+      /* a foto já cobre tudo e é idêntica aos pontos: vira a base, sem pulo */
+      topo.style.opacity = 1;
       base.src = o.im.src; base.alt = o.alt;
       decodificar(o).then(function () {
         if (id !== rodando) return;
-        jan.classList.remove('pontilhando');
-        cv.classList.add('sem-t');
+        cv.classList.add('sem-t'); jan.classList.remove('pontilhando');
       });
     })(t0);
   }

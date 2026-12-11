@@ -321,7 +321,6 @@ h2{font-weight:400;letter-spacing:0;text-wrap:balance}
 @media (max-width:480px){.pj figcaption span{font-size:14px}.es figcaption{font-size:11px;letter-spacing:.12em}.est-fotos{gap:10px}}
 
 /* ===== hero: ponto por ponto sobre a mandala geométrica ===== */
-@property --r{syntax:'<percentage>';inherits:false;initial-value:0%}
 .quadro{position:relative}
 /* mandala de geometria sagrada atrás do quadro: o quadro é o centro vazio dela */
 .q-geo{position:absolute;left:50%;top:50%;z-index:-1;width:calc(var(--qh,560px)*3.4);aspect-ratio:1;transform:translate(-50%,-50%);pointer-events:none;
@@ -332,9 +331,9 @@ h2{font-weight:400;letter-spacing:0;text-wrap:balance}
 /* camadas do quadro: foto atual, pontos, foto nova que se revela em onda */
 .q-janela{background:#0b0b0d}
 .q-janela img{will-change:auto}
-.q-janela canvas{position:absolute;inset:0;width:100%;height:100%;display:block;background:#0b0b0d;opacity:0;transition:opacity .18s linear}
+.q-janela canvas{position:absolute;inset:0;width:100%;height:100%;display:block;background:#0b0b0d;opacity:0;transition:opacity .3s cubic-bezier(.16,.84,.32,1)}
 .q-janela.pontilhando canvas{opacity:1}
 .q-janela canvas.sem-t{transition:none}
-.q-janela #qTopo{--r:0%;-webkit-mask-image:radial-gradient(circle at 50% 48%,#000 calc(var(--r) - 22%),transparent var(--r));mask-image:radial-gradient(circle at 50% 48%,#000 calc(var(--r) - 22%),transparent var(--r))}
+.q-janela #qTopo{opacity:0}
 @media (max-width:900px){.q-geo{background-image:url(../img/geo-m.webp);opacity:.32}}
 @media (prefers-reduced-motion:reduce){.q-janela canvas,.q-janela #qTopo{display:none}}
