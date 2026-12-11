@@ -3,98 +3,124 @@
   var reduz = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   /* ---------- hero: ponto por ponto ----------
-     A peça se forma em pontilhismo dentro do quadro: pontos de tinta numa grade
-     hexagonal nascem do centro para fora em ondas de mandala (6 pétalas), com o
-     tamanho de cada ponto vindo do escuro da foto. Em ~1,2 s o desenho está
-     montado; a foto real aparece por baixo e os pontos somem. Ciclo de 5 s. */
+     A peça nasce ponto por ponto: milhares de pontos, cada um uma janela para a
+     própria foto, entram do centro para fora em ondas de mandala (6 pétalas), e a
+     tinta e o desenho da peça chegam antes da pele. Enquanto os últimos pontos caem, a foto real se revela em onda
+     do centro, com borda macia. Peça completa em ~1,7 s, ciclo de 5 s.
+     Os pontos são desenhados uma vez só (acumulam no canvas): custo baixo também no celular. */
   var hero = d.getElementById('inicio');
-  var OBRAS_H = [{"n": "braco", "alt": "Braço inteiro fechado com mandalas, hexágonos e pontilhismo", "ref": ["Braço fechado", "Geometria e pontilhismo"], "pele": ["Braço inteiro", "Projeto pensado do zero"]}, {"n": "yeshua", "alt": "Rosto de Cristo com coroa de espinhos em preto e cinza no braço", "ref": ["Yeshua", "Preto e cinza"], "pele": ["Braço", "A mais vista do perfil"]}, {"n": "esparta", "alt": "Elmo espartano em meio a geometria e pontilhismo no antebraço", "ref": ["Espartano", "Geometria e realismo"], "pele": ["Antebraço", "Foco e espírito espartano"]}, {"n": "medusa", "alt": "Medusa em preto e cinza com moldura grega tatuada no peito", "ref": ["Medusa", "Preto e cinza"], "pele": ["Peito", "Com moldura grega"]}, {"n": "perna", "alt": "Mandala e formas geométricas em pontilhismo na perna", "ref": ["Perna geométrica", "Mandala e pontilhismo"], "pele": ["Perna", "Desenhada no corpo dele"]}, {"n": "cocar", "alt": "Guerreira de cocar com leão em preto e cinza no braço", "ref": ["Guerreira de cocar", "Preto e cinza"], "pele": ["Braço", "Com leão"]}, {"n": "mandala", "alt": "Mandala grande em pontilhismo no ombro", "ref": ["Mandala", "Pontilhismo"], "pele": ["Ombro", "Ponto por ponto"]}, {"n": "leao", "alt": "Leão com coroa de espinhos em preto e cinza no ombro", "ref": ["Leão", "Preto e cinza"], "pele": ["Ombro", "Coroa de espinhos"]}];
-  var CICLO = 5000, MONTA = 1050, PONTO = 260, FUNDO = 180;
-  var jan = d.getElementById('qJanela'), foto = jan.querySelector('img'), cv = d.getElementById('qPontos');
+  var OBRAS_H = [{"n": "esparta", "alt": "Elmo espartano em meio a geometria e pontilhismo no antebraço", "ref": ["Espartano", "Geometria e realismo"], "pele": ["Antebraço", "Foco e espírito espartano"]}, {"n": "braco", "alt": "Braço inteiro fechado com mandalas, hexágonos e pontilhismo", "ref": ["Braço fechado", "Geometria e pontilhismo"], "pele": ["Braço inteiro", "Projeto pensado do zero"]}, {"n": "perna", "alt": "Mandala e formas geométricas em pontilhismo na perna", "ref": ["Perna geométrica", "Mandala e pontilhismo"], "pele": ["Perna", "Desenhada no corpo"]}, {"n": "mandala", "alt": "Mandala grande em pontilhismo no ombro", "ref": ["Mandala", "Pontilhismo"], "pele": ["Ombro", "Ponto por ponto"]}, {"n": "cotovelo", "alt": "Mandala em pontilhismo tatuada no cotovelo", "ref": ["Mandala no cotovelo", "Geometria sagrada"], "pele": ["Braço", "Fechando com o braço"]}, {"n": "hexagonos", "alt": "Hexágonos em 3D com pontilhismo no antebraço", "ref": ["Hexágonos", "Geometria em 3D"], "pele": ["Antebraço", "Cubos em pontilhismo"]}, {"n": "externo", "alt": "Fechamento externo de braço com padrões geométricos", "ref": ["Fechamento externo", "Geometria"], "pele": ["Braço", "Linhas que seguem o músculo"]}, {"n": "panturrilha", "alt": "Mandala e flores geométricas na perna", "ref": ["Mandala na perna", "Pontilhismo"], "pele": ["Panturrilha", "Do joelho ao tornozelo"]}];
+  var CICLO = 5000, ENTRA = 180, MONTA = 1000, REV0 = 560, REV = 1050;
+  var quadro = hero.querySelector('.quadro'), jan = d.getElementById('qJanela');
+  var base = d.getElementById('qBase'), topo = d.getElementById('qTopo'), cv = d.getElementById('qPontos');
   var cx = cv.getContext('2d'), fR = d.getElementById('fichaRef'), fP = d.getElementById('fichaPele');
-  var TINTA = '#101014', PAPEL = '#e9e2d6';
   OBRAS_H.forEach(function (o) { o.im = new Image(); o.im.decoding = 'async'; o.im.src = 'img/h/' + o.n + '.webp'; });
+  function decodificar(o) { return o.im.decode ? o.im.decode().catch(function () {}) : Promise.resolve(); }
   function ficha(el, v) {
     el.classList.add('troca');
     setTimeout(function () { el.querySelector('.f-t').textContent = v[0]; el.querySelector('.f-s').textContent = v[1]; el.classList.remove('troca'); }, 300);
   }
-  var W = 0, H = 0, dpr = 1, passo = 8, grade = [];
+  var W = 0, H = 0, dpr = 1;
   function medir() {
+    hero.style.setProperty('--qh', quadro.offsetHeight + 'px');
     var r = jan.getBoundingClientRect();
-    if (!r.width || (Math.abs(r.width - W) < 2 && Math.abs(r.height - H) < 2)) return;
+    if (!r.width || (Math.abs(r.width - W) < 2 && Math.abs(r.height - H) < 2)) return false;
     W = r.width; H = r.height; dpr = Math.min(window.devicePixelRatio || 1, 2);
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
-    passo = Math.max(5.2, W / (W < 420 ? 50 : 64));
-    grade = [];
-    var dy = passo * .866, lin = 0, R = Math.sqrt(W * W / 4 + H * H / 4);
-    for (var y = passo * .4; y < H + passo; y += dy, lin++) {
-      for (var x = lin % 2 ? passo / 2 : 0; x < W + passo; x += passo) {
-        var ax = x - W / 2, ay = y - H * .46, dist = Math.min(1, Math.sqrt(ax * ax + ay * ay) / R);
-        var ang = Math.atan2(ay, ax);
-        grade.push({ x: x, y: y, t: dist * .74 + (Math.cos(ang * 6) * .5 + .5) * .1 * dist + Math.random() * .07 });
-      }
-    }
-    OBRAS_H.forEach(function (o) { o.a = null; });
+    OBRAS_H.forEach(function (o) { o.p = null; o.pat = null; });
+    return true;
   }
-  /* escuro da foto em cada ponto da grade, esticado entre os percentis 4 e 96 */
-  function amostra(o) {
-    if (o.a) return o.a;
-    var sw = Math.ceil(W / passo * 2), sh = Math.ceil(H / passo * 2), c = d.createElement('canvas');
-    c.width = sw; c.height = sh;
+  /* sorteio dos pontos: a densidade segue a TINTA e o desenho da peça (escuro x detalhe local),
+     então as linhas, mandalas e hexágonos aparecem em pontos e a pele/fundo liso ficam vazios.
+     Ordem de entrada radial, em ondas de mandala de 6 pétalas. */
+  function pontos(o) {
+    if (o.p) return o.p;
+    var sw = 320, sh = 400, c = d.createElement('canvas'); c.width = sw; c.height = sh;
     var g = c.getContext('2d'); g.drawImage(o.im, 0, 0, sw, sh);
-    var px = g.getImageData(0, 0, sw, sh).data, a = new Float32Array(grade.length);
-    for (var i = 0; i < grade.length; i++) {
-      var p = grade[i], ix = Math.min(sw - 1, Math.floor(p.x / W * sw)), iy = Math.min(sh - 1, Math.floor(p.y / H * sh)), k = (iy * sw + ix) * 4;
-      a[i] = 1 - (px[k] * .299 + px[k + 1] * .587 + px[k + 2] * .114) / 255;
+    var px = g.getImageData(0, 0, sw, sh).data;
+    var m = d.createElement('canvas'); m.width = 40; m.height = 50; m.getContext('2d').drawImage(o.im, 0, 0, 40, 50);
+    var b2 = d.createElement('canvas'); b2.width = sw; b2.height = sh; var gb = b2.getContext('2d');
+    gb.imageSmoothingQuality = 'high'; gb.drawImage(m, 0, 0, sw, sh);
+    var pb = gb.getImageData(0, 0, sw, sh).data, n = sw * sh, V = new Float32Array(n), i;
+    for (i = 0; i < n; i++) {
+      var l = (px[i * 4] * .299 + px[i * 4 + 1] * .587 + px[i * 4 + 2] * .114) / 255;
+      var lb = (pb[i * 4] * .299 + pb[i * 4 + 1] * .587 + pb[i * 4 + 2] * .114) / 255;
+      V[i] = Math.pow(1 - l, 1.25) * (.22 + 2.4 * Math.abs(l - lb));
     }
-    var s = Array.prototype.slice.call(a).sort(function (m, n) { return m - n; });
-    var lo = s[Math.floor(s.length * .04)], hi = s[Math.floor(s.length * .96)] || 1, span = Math.max(.15, hi - lo);
-    for (i = 0; i < a.length; i++) a[i] = Math.min(1, Math.max(0, (a[i] - lo) / span));
-    o.a = a; return a;
+    var s = Array.prototype.slice.call(V).sort(function (a, b) { return a - b; });
+    var hi = Math.max(.05, s[Math.floor(n * .97)]);
+    var fino = W < 420, alvo = Math.round(W * H * (fino ? .075 : .06)), lista = [], tent = 0, R = Math.sqrt(W * W + H * H) / 2;
+    while (lista.length < alvo && tent < alvo * 6) {
+      tent++;
+      var x = Math.random() * W, y = Math.random() * H;
+      var v = V[Math.min(sh - 1, (y / H * sh) | 0) * sw + Math.min(sw - 1, (x / W * sw) | 0)] / hi;
+      v = v > 1 ? 1 : v;
+      if (Math.random() > .3 + .7 * v) continue;
+      var ax = x - W / 2, ay = y - H * .48, dist = Math.min(1, Math.sqrt(ax * ax + ay * ay) / R), ang = Math.atan2(ay, ax);
+      /* a tinta e o desenho entram antes dentro de cada anel; pontos tardios são maiores e fecham a imagem */
+      var t = Math.min(1, dist * .7 + (Math.cos(ang * 6) * .5 + .5) * .1 * dist + (1 - v) * .16 + Math.random() * .06);
+      lista.push({ x: x, y: y, t: t, r: (fino ? .7 : .8) + t * (fino ? 1.5 : 1.8) + Math.random() * .5 });
+    }
+    lista.sort(function (a, b) { return a.t - b.t; });
+    o.p = lista; return lista;
   }
-  function suave(t) { return 1 - Math.pow(1 - t, 3); }
   var rodando = 0;
   function montar(i, primeira) {
     var o = OBRAS_H[i], id = ++rodando;
     medir();
-    var a = amostra(o), r0 = passo * .56, t0 = performance.now();
-    cv.classList.remove('some');
+    var P = pontos(o), feito = 0, t0 = performance.now();
+    if (!o.pat || o.patW !== cv.width) {
+      var f = d.createElement('canvas'); f.width = cv.width; f.height = cv.height;
+      f.getContext('2d').drawImage(o.im, 0, 0, f.width, f.height);
+      o.pat = cx.createPattern(f, 'no-repeat'); o.patW = cv.width;
+    }
+    cx.setTransform(1, 0, 0, 1, 0, 0); cx.clearRect(0, 0, cv.width, cv.height);
+    cv.classList.remove('sem-t'); jan.classList.add('pontilhando');
+    topo.src = o.im.src; topo.alt = o.alt;
+    topo.getAnimations && topo.getAnimations().forEach(function (a) { a.cancel(); });
+    topo.style.setProperty('--r', '0%');
     if (!primeira) { ficha(fR, o.ref); ficha(fP, o.pele); }
+    topo.animate([{ '--r': '0%' }, { '--r': '150%' }], { duration: REV, delay: (primeira ? 0 : ENTRA) + REV0, easing: 'cubic-bezier(.33,.1,.25,1)', fill: 'forwards' });
     (function quadro(agora) {
       if (id !== rodando) return;
-      var t = agora - t0;
-      cx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      cx.clearRect(0, 0, W, H);
-      cx.globalAlpha = primeira ? 1 : Math.min(1, t / FUNDO);
-      cx.fillStyle = PAPEL; cx.fillRect(0, 0, W, H);
-      cx.globalAlpha = 1; cx.fillStyle = TINTA; cx.beginPath();
-      for (var j = 0; j < grade.length; j++) {
-        var v = a[j]; if (v < .04) continue;
-        var q = (t - FUNDO * .5 - grade[j].t * MONTA) / PONTO; if (q <= 0) continue;
-        var r = r0 * Math.pow(v, .85) * suave(Math.min(1, q)); if (r < .35) continue;
-        cx.moveTo(grade[j].x + r, grade[j].y); cx.arc(grade[j].x, grade[j].y, r, 0, 6.2832);
+      var t = agora - t0 - (primeira ? 0 : ENTRA), lim = t / MONTA;
+      if (lim > 0) {
+        cx.fillStyle = o.pat; cx.beginPath();
+        while (feito < P.length && P[feito].t <= lim) {
+          var p = P[feito++], X = p.x * dpr, Y = p.y * dpr, r = p.r * dpr; cx.moveTo(X + r, Y); cx.arc(X, Y, r, 0, 6.2832);
+        }
+        cx.fill();
       }
-      cx.fill();
-      if (t < FUNDO * .5 + MONTA + PONTO) return requestAnimationFrame(quadro);
-      /* desenho montado: a foto real assume e os pontos somem */
-      foto.src = o.im.src; foto.alt = o.alt;
-      setTimeout(function () { if (id === rodando) cv.classList.add('some'); }, 60);
+      if (t < REV0 + REV) return requestAnimationFrame(quadro);
+      /* foto inteira: vira a base e a camada de pontos sai de cena */
+      base.src = o.im.src; base.alt = o.alt;
+      decodificar(o).then(function () {
+        if (id !== rodando) return;
+        jan.classList.remove('pontilhando');
+        cv.classList.add('sem-t');
+      });
     })(t0);
   }
+  medir();
+  if (window.ResizeObserver) new ResizeObserver(function () { if (!jan.classList.contains('pontilhando')) medir(); }).observe(quadro);
   if (!reduz) {
     var atual = 0, vis = true;
     new IntersectionObserver(function (e) { vis = e[0].isIntersecting; }).observe(jan);
-    var ok = OBRAS_H[0].im.decode ? OBRAS_H[0].im.decode().catch(function () {}) : Promise.resolve();
-    Promise.race([ok, new Promise(function (r) { setTimeout(r, 1200); })]).then(function () { montar(0, true); });
+    Promise.race([decodificar(OBRAS_H[0]), new Promise(function (r) { setTimeout(r, 1200); })]).then(function () { montar(0, true); });
     setInterval(function () {
       if (!vis || d.hidden) return;
       atual = (atual + 1) % OBRAS_H.length;
-      var o = OBRAS_H[atual];
-      (o.im.decode ? o.im.decode().catch(function () {}) : Promise.resolve()).then(function () { montar(atual); });
+      var a = atual; decodificar(OBRAS_H[a]).then(function () { montar(a); });
     }, CICLO);
-    window.addEventListener('resize', function () { if (cv.classList.contains('some')) medir(); });
-  } else { cv.classList.add('some'); }
+  } else { jan.classList.remove('pontilhando'); }
   requestAnimationFrame(function () { setTimeout(function () { hero.classList.add('pronto'); }, 30); });
+
+  /* realismo: atalho para o filtro de preto e cinza do portfólio */
+  var verPec = d.getElementById('verPec');
+  if (verPec) verPec.addEventListener('click', function () {
+    var b = d.querySelector('.filtros [data-f="pec"]'); if (b) b.click();
+    d.getElementById('trabalhos').scrollIntoView({ behavior: reduz ? 'auto' : 'smooth', block: 'start' });
+  });
 
   /* ---------- topo e gaveta ---------- */
   var topo = d.getElementById('topo'), gav = d.getElementById('gaveta'), burger = d.getElementById('burger');

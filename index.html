@@ -16,8 +16,10 @@
 <link rel="apple-touch-icon" href="img/apple-touch.png">
 <link rel="preload" href="fonts/gloock.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/antonio.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="img/h/braco.webp" as="image">
-<link rel="stylesheet" href="css/site.css?v=1">
+<link rel="preload" href="img/h/esparta.webp" as="image">
+<link rel="preload" href="img/geo.webp" as="image" media="(min-width:901px)">
+<link rel="preload" href="img/geo-m.webp" as="image" media="(max-width:900px)">
+<link rel="stylesheet" href="css/site.css?v=2">
 </head>
 <body>
 <header class="topo" id="topo">
@@ -39,22 +41,24 @@
       <p class="nome" aria-hidden="true">Valente</p>
       <dl class="ficha" id="fichaRef">
         <dt>Peça</dt>
-        <dd class="f-t">Braço fechado</dd>
-        <dd class="f-s">Geometria e pontilhismo</dd>
+        <dd class="f-t">Espartano</dd>
+        <dd class="f-s">Geometria e realismo</dd>
       </dl>
     </div>
     <figure class="quadro" aria-label="A peça formada ponto por ponto">
-      <div class="q-janela" id="qJanela">
-        <img src="img/h/braco.webp" alt="Braço inteiro fechado com mandalas, hexágonos e pontilhismo" width="1200" height="1500" fetchpriority="high">
+      <div class="q-geo" aria-hidden="true"></div>
+      <div class="q-janela pontilhando" id="qJanela">
+        <img id="qBase" src="img/h/esparta.webp" alt="Elmo espartano em meio a geometria e pontilhismo no antebraço" width="1200" height="1500" fetchpriority="high">
         <canvas id="qPontos" aria-hidden="true"></canvas>
+        <img id="qTopo" alt="" width="1200" height="1500">
       </div>
     </figure>
     <div class="lado lado-d">
       <p class="nome" aria-hidden="true">Tattoo</p>
       <dl class="ficha" id="fichaPele">
         <dt>Na pele</dt>
-        <dd class="f-t">Braço inteiro</dd>
-        <dd class="f-s">Projeto pensado do zero</dd>
+        <dd class="f-t">Antebraço</dd>
+        <dd class="f-s">Foco e espírito espartano</dd>
       </dl>
     </div>
   </div>
@@ -68,7 +72,7 @@
   <div class="cab rev">
     <p class="chapeu">Portfólio</p>
     <h2>Trabalhos</h2>
-    <p class="lead">Geometria, pontilhismo e realismo em preto e cinza. Toque numa peça para ver inteira.</p>
+    <p class="lead">Fechamentos geométricos, mandalas e pontilhismo, e também realismo em preto e cinza. Toque numa peça para ver inteira.</p>
   </div>
   <div class="filtros" role="group" aria-label="Filtrar trabalhos">
     <button class="on" data-f="todos">Todos</button><button data-f="geo">Geometria</button><button data-f="pec">Preto e cinza</button>
@@ -91,6 +95,21 @@
       <blockquote class="rev">“A geometria na tatuagem usa a própria forma do corpo humano para criar harmonia.”</blockquote>
     </div>
   </div>
+</section>
+
+<section class="sec realismo" id="realismo">
+  <div class="cab rev">
+    <p class="chapeu">Também na agulha</p>
+    <h2>Realismo em preto e cinza</h2>
+    <p class="lead">Além da geometria, o realismo é um dos meus pontos fortes: rostos, animais e arte sacra com luz, volume e textura de pele.</p>
+  </div>
+  <div class="re-grade">
+    <figure class="re rev"><img src="img/re/yeshua.webp" alt="Yeshua no braço" width="600" height="750"><figcaption>Yeshua no braço</figcaption></figure>
+    <figure class="re rev"><img src="img/re/medusa.webp" alt="Medusa no peito" width="600" height="750"><figcaption>Medusa no peito</figcaption></figure>
+    <figure class="re rev"><img src="img/re/leao.webp" alt="Leão com coroa de espinhos" width="600" height="750"><figcaption>Leão com coroa de espinhos</figcaption></figure>
+    <figure class="re rev"><img src="img/re/cocar.webp" alt="Guerreira de cocar e leão" width="600" height="750"><figcaption>Guerreira de cocar e leão</figcaption></figure>
+  </div>
+  <div class="centro rev"><button class="bt bt-linha" type="button" id="verPec">Ver todos em preto e cinza</button></div>
 </section>
 
 <section class="sec projetos" id="projetos">
@@ -204,7 +223,7 @@
   <button class="lb-n lb-s" id="lbS" aria-label="Próxima">›</button>
 </div>
 
-<script src="js/obras.js?v=1"></script>
-<script src="js/main.js?v=1"></script>
+<script src="js/obras.js?v=2"></script>
+<script src="js/main.js?v=2"></script>
 </body>
 </html>
